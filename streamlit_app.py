@@ -48,13 +48,13 @@ def check_rate_limit(action: str) -> tuple[bool, str]:
 # ─────────────────────────────────────────────
 #  INPUT SANITIZATION HELPERS
 # ─────────────────────────────────────────────
-def sanitize_text(value: str, max_len: int = 200) -> str:
+def sanitize_text(text: str, max_len: int = 200) -> str:
     """Strip HTML/scripts, trim whitespace, enforce max length."""
-    if not isinstance(value, str):
+    if not isinstance(text, str):
         return ""
-    value = html.escape(value.strip())
-    value = re.sub(r"[<>\"'%;()&+]", "", value)   # Remove shell/SQL metacharacters
-    return value[:max_len]
+    text = html.escape(text.strip())
+    text = re.sub(r"[<>\"'%;()&+]", "", text)   # Remove shell/SQL metacharacters
+    return text[:max_len]
 
 def sanitize_numeric(value, min_val: float, max_val: float, default: float) -> float:
     """Clamp a numeric value to a safe range."""
@@ -1132,9 +1132,9 @@ def show_formulator():
                         if use_fiber and "Fiber" in df.columns:
                             prob += lpSum(vars_[i] * df[df["Ingredient"]==i]["Fiber"].values[0] for i in ingredients) >= min_fiber
                             prob += lpSum(vars_[i] * df[df["Ingredient"]==i]["Fiber"].values[0] for i in ingredients) <= max_fiber
-                        prob.solve()
+                        prob.solve(PULP_CBC_CMD(msg=0))
 
-                        if LpStatus[prob.status] == "Optimal":
+                        if prob.status == 1:  # 1 = Optimal
                             result = {i: vars_[i].value() for i in ingredients if vars_[i].value() > 0.001}
                             if limit_ingredients and len(result) > max_ingredients:
                                 st.warning(f"⚠️ Solution uses {len(result)} ingredients (limit: {max_ingredients}).")
